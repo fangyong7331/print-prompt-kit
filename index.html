@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>印刷 / 设计提示词工具箱</title>
+<style>
+:root{
+  --paper:#f7f4ec; --card:#fffdf9; --ink:#24211d; --sub:#787166;
+  --line:#e6dfd2; --red:#c3272b; --red-soft:#f9e9e8; --green:#2e7d5b;
+  --shadow:0 2px 12px rgba(40,32,20,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 60px}
+header{background:linear-gradient(135deg,#24211d 0%,#3a332b 100%);color:#f7f4ec;padding:34px 0 28px;border-bottom:4px solid var(--red)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{margin:0;font-size:26px;letter-spacing:.5px;font-weight:700}
+h1 span{color:#ef8a7e}
+.sub{margin:6px 0 0;font-size:13px;color:#c9c2b6}
+.stats{display:flex;gap:18px;font-size:13px;color:#e8e2d8}
+.stats b{font-size:20px;color:#fff;display:block;line-height:1.2}
+.toolbar{position:sticky;top:0;z-index:10;background:rgba(247,244,236,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=search],input[type=text],textarea,select{
+  font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 12px;outline:none
+}
+input:focus,textarea:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+#q{flex:1;min-width:220px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 13px;transition:.15s}
+button:hover{border-color:var(--red);color:var(--red)}
+button.primary{background:var(--red);border-color:var(--red);color:#fff}
+button.primary:hover{background:#a61f23;color:#fff}
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.pill{font-size:12px;padding:5px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--sub)}
+.pill.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cat{font-size:11px;color:var(--red);background:var(--red-soft);padding:2px 8px;border-radius:5px;font-weight:600;white-space:nowrap}
+.card h2{margin:8px 0 4px;font-size:17px;line-height:1.4}
+.meta{font-size:12px;color:var(--sub)}
+.desc{font-size:13px;color:#4c463e;margin:10px 0}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.tag{font-size:11px;color:var(--sub);background:#f1ece2;padding:2px 7px;border-radius:4px}
+.body{background:#faf8f3;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:ui-monospace,"Cascadia Mono","Consolas","Microsoft YaHei",monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:hidden;position:relative;color:#302c26}
+.body.open{max-height:none}
+.body:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,#faf8f3)}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.actions button{font-size:12px;padding:6px 10px}
+.btn-fav.on{color:var(--red);border-color:var(--red);background:var(--red-soft)}
+.btn-del{color:#a33}
+.empty{text-align:center;color:var(--sub);padding:60px 0}
+.modal{position:fixed;inset:0;background:rgba(30,26,20,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.show{display:flex}
+.modal .box{background:var(--card);border-radius:12px;width:min(680px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 4px;font-size:18px}
+.modal .hint{font-size:12px;color:var(--sub);margin:0 0 14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%}
+.field textarea{min-height:170px;resize:vertical;font-family:ui-monospace,Consolas,"Microsoft YaHei",monospace;font-size:12.5px}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1}
+.vargrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>印刷 / 设计 <span>提示词工具箱</span></h1>
+      <p class="sub">从公众号知识沉淀 · 分类检索 · 占位符填空 · 一键复制 · 本地自定义</p>
+    </div>
+    <div class="stats">
+      <div><b id="stTotal">0</b>内置模板</div>
+      <div><b id="stCustom">0</b>我的收藏库</div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <div class="bar">
+      <input type="search" id="q" placeholder="搜索标题、标签或提示词正文…">
+      <button id="btnFav" title="只看收藏">★ 只看收藏</button>
+      <button id="btnAdd" class="primary">＋ 新增提示词</button>
+      <button id="btnImport">导入 JSON</button>
+      <button id="btnExport">导出备份</button>
+      <input type="file" id="fileImport" accept="application/json" style="display:none">
+    </div>
+    <div class="pills" id="pills"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">没有匹配的提示词，换个关键词试试～</div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="mTitle">新增提示词</h3>
+    <p class="hint" id="mHint">保存在本机浏览器，导出 JSON 可备份或分享给同事。</p>
+    <div id="mFields"></div>
+    <div class="modal-foot">
+      <button id="mCancel">取消</button>
+      <button id="mSave" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="prompts.js"></script>
+<script>
+const KEY_CUSTOM = 'print-prompt-kit.custom.v1';
+const KEY_FAV = 'print-prompt-kit.fav.v1';
+const CATS = ['全部','丝网印刷','东方美学','海报结构','包装动效','印前速查','自定义'];
+let cat = '全部', kw = '', favOnly = false, modalMode = null, modalId = null;
+
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } };
+let custom = load(KEY_CUSTOM, []);
+let favs = load(KEY_FAV, []);
+const all = () => [...(window.PROMPTS || []), ...custom];
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = t => { const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1800); };
+
+function copy(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast('已复制到剪贴板 ✓')).catch(()=>fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('已复制到剪贴板 ✓'); }catch(e){ toast('复制失败，请手动选中'); }
+  document.body.removeChild(ta);
+}
+
+function renderPills(){
+  document.getElementById('pills').innerHTML = CATS.map(c =>
+    `<button class="pill ${cat===c?'active':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;render();});
+}
+
+function render(){
+  renderPills();
+  document.getElementById('stTotal').textContent = (window.PROMPTS||[]).length;
+  document.getElementById('stCustom').textContent = custom.length;
+  const list = all().filter(p => {
+    if(cat!=='全部' && p.category!==cat) return false;
+    if(favOnly && !favs.includes(p.id)) return false;
+    if(kw){
+      const s = (p.title+' '+p.desc+' '+p.text+' '+(p.tags||[]).join(' ')+' '+p.source).toLowerCase();
+      if(!s.includes(kw.toLowerCase())) return false;
+    }
+    return true;
+  });
+  document.getElementById('empty').style.display = list.length ? 'none':'block';
+  document.getElementById('grid').innerHTML = list.map(p => {
+    const isFav = favs.includes(p.id);
+    const isCustom = custom.some(c=>c.id===p.id);
+    const tags = (p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+    return `<article class="card">
+      <div class="top"><span class="cat">${esc(p.category)}</span><span class="meta">${esc(p.date||'')}</span></div>
+      <h2>${esc(p.title)}</h2>
+      <div class="meta">来源：${esc(p.source||'自定义')}</div>
+      <p class="desc">${esc(p.desc||'')}</p>
+      <div class="tags">${tags}</div>
+      <div class="body" id="b-${esc(p.id)}">${esc(p.text)}</div>
+      <div class="actions">
+        <button class="primary" data-act="copy" data-id="${esc(p.id)}">复制全文</button>
+        ${(p.vars&&p.vars.length)?`<button data-act="vars" data-id="${esc(p.id)}">占位符填空</button>`:''}
+        <button data-act="toggle" data-id="${esc(p.id)}">展开/收起</button>
+        <button class="btn-fav ${isFav?'on':''}" data-act="fav" data-id="${esc(p.id)}">${isFav?'★ 已收藏':'☆ 收藏'}</button>
+        ${isCustom?`<button data-act="edit" data-id="${esc(p.id)}">编辑</button><button class="btn-del" data-act="del" data-id="${esc(p.id)}">删除</button>`:''}
+      </div>
+    </article>`;
+  }).join('');
+  document.querySelectorAll('.actions button').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.id));
+}
+
+function act(a,id){
+  const p = all().find(x=>x.id===id); if(!p) return;
+  if(a==='copy') copy(p.text);
+  else if(a==='toggle') document.getElementById('b-'+id).classList.toggle('open');
+  else if(a==='fav'){
+    favs = favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];
+    localStorage.setItem(KEY_FAV,JSON.stringify(favs)); render();
+  }
+  else if(a==='vars') openVars(p);
+  else if(a==='edit') openEdit(p);
+  else if(a==='del'){
+    if(confirm('确定删除这条自定义提示词？')){
+      custom = custom.filter(x=>x.id!==id);
+      favs = favs.filter(x=>x!==id);
+      localStorage.setItem(KEY_CUSTOM,JSON.stringify(custom));
+      localStorage.setItem(KEY_FAV,JSON.stringify(favs));
+      render(); toast('已删除');
+    }
+  }
+}
+
+function showModal(title,hint,html){
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mHint').textContent=hint;
+  document.getElementById('mFields').innerHTML=html;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+document.getElementById('mCancel').onclick=closeModal;
+
+function openVars(p){
+  const fields = (p.vars||[]).map(v=>`<div class="field"><label>${esc(v)}</label><input data-v="${esc(v)}" placeholder="留空则保留原占位符"></div>`).join('');
+  showModal('占位符填空 · '+p.title,'填写后生成最终提示词，可直接一键复制；留空则保持原样。',
+    `<div class="vargrid">${fields}</div><div class="field"><label>生成结果</label><textarea id="varOut" readonly>${esc(p.text)}</textarea></div>`);
+  const out=document.getElementById('varOut');
+  document.querySelectorAll('#mFields input[data-v]').forEach(inp=>inp.oninput=()=>{
+    let t=p.text;
+    document.querySelectorAll('#mFields input[data-v]').forEach(i=>{
+      if(i.value.trim()) t=t.split('【'+i.dataset.v+'】').join(i.value.trim());
+    });
+    out.value=t;
+  });
+  document.getElementById('mSave').textContent='复制结果';
+  document.getElementById('mSave').onclick=()=>{copy(out.value);closeModal();};
+}
+
+function openEdit(p){
+  p = p || {id:'',title:'',category:'自定义',source:'自定义',date:new Date().toISOString().slice(0,10),tags:[],desc:'',vars:[],text:''};
+  showModal(p.id?'编辑提示词':'新增提示词','保存在本机浏览器；导出 JSON 可备份或分享给同事。',
+    `<div class="field"><label>标题 *</label><input id="fTitle" value="${esc(p.title)}"></div>
+     <div class="field"><label>分类</label><select id="fCat">${CATS.filter(c=>c!=='全部').map(c=>`<option ${p.category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+     <div class="field"><label>来源 / 适用场景</label><input id="fSource" value="${esc(p.source)}"></div>
+     <div class="field"><label>一句话说明</label><input id="fDesc" value="${esc(p.desc)}"></div>
+     <div class="field"><label>标签（逗号分隔）</label><input id="fTags" value="${esc((p.tags||[]).join('，'))}"></div>
+     <div class="field"><label>占位符变量（逗号分隔，如：年份，节气名称）</label><input id="fVars" value="${esc((p.vars||[]).join('，'))}"></div>
+     <div class="field"><label>提示词正文 *</label><textarea id="fText">${esc(p.text)}</textarea></div>`);
+  document.getElementById('mSave').textContent='保存';
+  document.getElementById('mSave').onclick=()=>{
+    const title=document.getElementById('fTitle').value.trim();
+    const text=document.getElementById('fText').value.trim();
+    if(!title||!text){alert('标题和正文不能为空');return;}
+    const split = s => s.split(/[,，、]/).map(x=>x.trim()).filter(Boolean);
+    const obj={ id: p.id || ('u-'+Date.now()), title, text,
+      category:document.getElementById('fCat').value,
+      source:document.getElementById('fSource').value.trim()||'自定义',
+      date:p.date||new Date().toISOString().slice(0,10),
+      desc:document.getElementById('fDesc').value.trim(),
+      tags:split(document.getElementById('fTags').value),
+      vars:split(document.getElementById('fVars').value) };
+    custom = p.id ? custom.map(x=>x.id===p.id?obj:x) : [obj,...custom];
+    localStorage.setItem(KEY_CUSTOM,JSON.stringify(custom));
+    closeModal(); render(); toast('已保存 ✓');
+  };
+}
+
+document.getElementById('btnAdd').onclick=()=>openEdit(null);
+document.getElementById('btnFav').onclick=()=>{favOnly=!favOnly;document.getElementById('btnFav').classList.toggle('primary',favOnly);render();};
+document.getElementById('q').oninput=e=>{kw=e.target.value.trim();render();};
+document.getElementById('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify({custom,favs},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='print-prompt-kit-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  toast('备份已导出');
+};
+document.getElementById('btnImport').onclick=()=>document.getElementById('fileImport').click();
+document.getElementById('fileImport').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+    const d=JSON.parse(r.result);
+    const add = Array.isArray(d)?d:(d.custom||[]);
+    const ids=new Set(custom.map(x=>x.id));
+    custom=[...custom,...add.filter(x=>x&&x.title&&x.text&&!ids.has(x.id))];
+    if(Array.isArray(d.favs)) favs=[...new Set([...favs,...d.favs])];
+    localStorage.setItem(KEY_CUSTOM,JSON.stringify(custom));
+    localStorage.setItem(KEY_FAV,JSON.stringify(favs));
+    render(); toast('导入成功，新增 '+add.length+' 条');
+  }catch(err){ alert('JSON 格式无效'); } };
+  r.readAsText(f); e.target.value='';
+};
+render();
+</script>
+</body>
+</html>
